@@ -3266,6 +3266,44 @@ ytmusic-carousel-shelf-renderer:not(ytmusic-player-page *, ytmusic-two-column-br
   }
 }
 
+/* Library and Downloads are plain headings in line with the chips and covers, and scroll with the page */
+ytmusic-browse-response ytmusic-tabs#tabs {
+  position: static !important;
+  width: var(--ytmusic-content-width) !important;
+  margin: 16px auto 0 !important;
+  padding: 0;
+  background: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+
+  & .tab-container {
+    left: 0;
+    justify-content: flex-start !important;
+    gap: 24px;
+  }
+  & .tab.tab {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    font-family: YouTube Sans, Roboto, Arial, sans-serif;
+    font-size: 2.4rem;
+    font-weight: 700 !important;
+    line-height: 3.2rem;
+    text-transform: none;
+    text-shadow: none !important;
+  }
+}
+/* The top bar's blur reaches down over these headings, so it waits until the page is scrolled */
+ytmusic-app-layout:has(ytmusic-browse-response ytmusic-tabs#tabs) > #nav-bar-background.ytmusic-app-layout::before,
+ytmusic-app-layout:has(ytmusic-browse-response ytmusic-tabs#tabs) > #nav-bar-background.ytmusic-app-layout::after {
+  transition: opacity 0.2s;
+}
+ytmusic-app-layout:not(.glassy-page-scrolled):has(ytmusic-browse-response ytmusic-tabs#tabs) > #nav-bar-background.ytmusic-app-layout::before,
+ytmusic-app-layout:not(.glassy-page-scrolled):has(ytmusic-browse-response ytmusic-tabs#tabs) > #nav-bar-background.ytmusic-app-layout::after {
+  opacity: 0;
+}
+
 /* Fade what scrolls instead of cutting it off. The fade is gone at the very start and end. */
 @property --glassy-fade-start {
   syntax: "<length>";
@@ -4099,6 +4137,7 @@ function syncNavHidden(scroller) {
   const layout = document.getElementById('layout');
   const delta = scroller.scrollTop - navLastScrollTop;
   navLastScrollTop = scroller.scrollTop;
+  layout.classList.toggle('glassy-page-scrolled', scroller.scrollTop > 0);
   const sameDirection = delta * navScrolled > 0;
   navScrolled = sameDirection ? navScrolled + delta : delta;
 
