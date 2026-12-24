@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### Unreleased
+
+- fix(in-app-menu): remove leftover menu labels after resizing the window quickly
+- style(in-app-menu): use the same grey hover for the close button as for the other window buttons
+- feat(theme): show the Library and Downloads tabs as page headings that scroll with the page
+- fix(theme): scrolling right on the volume slider raises the volume instead of lowering it
+
 #### [v4.4.0](https://github.com/NanKillBro/glassy-music-nankill/compare/v4.3.0...v4.4.0)
 
 - feat(equalizer): fix clipping distortion and add 10-band graphic EQ [`1060105`](https://github.com/NanKillBro/glassy-music-nankill/commit/106010515fa265fcf2082349e8026a9c0ba43e28)
