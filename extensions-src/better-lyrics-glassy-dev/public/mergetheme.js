@@ -204,6 +204,10 @@ ytmusic-search-box #suggestion-list ytmusic-search-suggestions-section,
 /* 3. NỀN GIAO DIỆN & HIỆU ỨNG KÍNH (BLUR & BG)   */
 /* ============================================== */
 /* BACKGROUND ĐỘNG TRANG CHỦ & TÌM KIẾM */
+/* mdui gives <html> its own background, so body's no longer covers the canvas and would paint over this layer */
+body {
+  background-color: transparent !important;
+}
 #browse-page::before,
 #search-page::before {
   content: "";
@@ -235,12 +239,13 @@ ytmusic-miniplayer,
 }
 
 /* Tắt Blur KHI VÀ CHỈ KHI Player đang mở --- */
+/* Unobtrusive Player keeps the open page invisible after a song change; the bars still need their blur then. */
 /* Dùng #layout trực tiếp thay cho body:has(): tương đương vì player bar nằm trong
    #layout (xem rule ngay bên dưới), và tránh :has() neo ở body — Blink phải kiểm
    tra lại subject đó mỗi khi có bất kỳ thay đổi DOM nào trong trang. */
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] ytmusic-player-bar,
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] ytmusic-miniplayer,
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] #player-bar-background {
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] ytmusic-player-bar,
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] ytmusic-miniplayer,
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] #player-bar-background {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: transparent !important;
@@ -248,9 +253,9 @@ ytmusic-miniplayer,
   box-shadow: none !important;
 }
 
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] #mini-guide-background,
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] #nav-bar-background,
-#layout[player-ui-state="PLAYER_PAGE_OPEN"] #guide-wrapper {
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] #mini-guide-background,
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] #nav-bar-background,
+:where(body:not(.unobtrusive-player--did-play)) #layout[player-ui-state="PLAYER_PAGE_OPEN"] #guide-wrapper {
   backdrop-filter: none !important; 
   background: transparent !important;
   border: none !important;
@@ -261,26 +266,38 @@ ytmusic-miniplayer,
 /* 4. THANH ĐIỀU HƯỚNG & TÌM KIẾM (NAV & SEARCH)  */
 /* ============================================== */
 /* THANH ĐIỀU HƯỚNG & TITLE BAR - HIỆU ỨNG KÍNH NỐI LIỀN */
+/* Two masked blur layers, so content goes from sharp to soft to blurred without a visible edge.
+   No tint: the page color must not jump when the bar appears.
+   They only see the page if this element has no will-change, view-transition-name or mask itself. */
 body #nav-bar-background.ytmusic-app-layout {
   top: 0 !important;
-  height: calc(var(--ytmusic-nav-bar-height) + var(--menu-bar-height, 0px)) !important;
+  height: calc(var(--ytmusic-nav-bar-height) + var(--menu-bar-height, 0px) + 48px) !important;
   opacity: 1;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  mask-image: linear-gradient(to bottom, black 70%, transparent 100%) !important;
-  -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%) !important;
+  will-change: auto !important;
+  view-transition-name: none !important;
   background: transparent !important;
   border-bottom: transparent !important;
   border-top: 0 !important;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  &::before {
+    backdrop-filter: blur(5px);
+    mask-image: linear-gradient(black 60%, rgba(0, 0, 0, 0.7) 75%, rgba(0, 0, 0, 0.25) 90%, transparent);
+  }
+  &::after {
+    backdrop-filter: blur(32px);
+    mask-image: linear-gradient(black 38%, rgba(0, 0, 0, 0.75) 52%, rgba(0, 0, 0, 0.25) 68%, transparent 80%);
+  }
 }
 
-ytmusic-app-layout.content-scrolled #nav-bar-divider {
-  opacity: 1;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
-  background: transparent !important;
-  border-bottom: transparent !important;
-  border-top: 0 !important;
+#nav-bar-divider.ytmusic-app-layout {
+  display: none !important;
 }
 
 /* THANH ĐIỀU HƯỚNG BÊN TRÁI (SIDEBAR / GUIDE DRAWER) */
@@ -824,8 +841,14 @@ ytmusic-player-page:not([player-fullscreened]) ytmusic-player {
   border-radius: var(--blyrics-border-radius, 2rem) !important;
   box-shadow: var(--blyrics-box-shadow) !important;
   overflow: hidden !important; 
-  margin: 0 auto !important; 
   background: transparent !important;
+}
+
+/* Not on the mobile layout: auto margins stop its player from stretching, leaving it 0px wide */
+ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]):not([blyrics-dfs]):not([player-ui-state="MINIPLAYER"]) #player.ytmusic-player-page,
+ytmusic-player[player-ui-state=FULLSCREEN],
+ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) ytmusic-player {
+  margin: 0 auto !important;
 }
 
 /* Fix oversize cover — CHỈ áp dụng khi đang Fullscreen, không đụng tới chế độ cửa sổ hẹp */
@@ -2993,6 +3016,914 @@ ytmusic-player[player-ui-state="FULLSCREEN"] .top-row-buttons,
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* ============================================== */
+/* 11. SCROLLBAR, TOP BAR & PLAYER BAR            */
+/* ============================================== */
+/* Page scrollbar: no reserved space; a thin thumb (script below) shows on scroll or edge hover */
+ytmusic-app-layout#layout {
+  --ytmusic-scrollbar-width: 0px !important;
+  scrollbar-width: none !important;
+}
+ytmusic-app-layout#layout > #content {
+  scrollbar-width: none !important;
+}
+#glassy-scroll-thumb {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 10px;
+  border: solid transparent;
+  border-width: 0 3px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55) padding-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, border-width 0.15s;
+}
+#glassy-scroll-thumb.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+#glassy-scroll-thumb:is(:hover, .dragging) {
+  border-width: 0 2px;
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+/* Top bar: slides away while scrolling down (script below). The menu button and logo stay with the sidebar. */
+#nav-bar-background.ytmusic-app-layout,
+ytmusic-nav-bar > *,
+ytmusic-nav-bar > .left-content > * {
+  transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s !important;
+}
+ytmusic-app-layout.glassy-nav-hidden:not([player-page-open]) {
+  & > #nav-bar-background {
+    translate: 0 calc(-1 * var(--ytmusic-nav-bar-height));
+  }
+  & > ytmusic-nav-bar,
+  & > ytmusic-nav-bar > :is(.center-content, .right-content) * {
+    pointer-events: none;
+  }
+  & > ytmusic-nav-bar > .left-content > * {
+    pointer-events: auto;
+  }
+  & > ytmusic-nav-bar > :is(.center-content, .right-content),
+  & > ytmusic-nav-bar[guide-collapsed] > .left-content > :not(#guide-button) {
+    translate: 0 calc(-1 * var(--ytmusic-nav-bar-height));
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (max-width: 615px) {
+    & > ytmusic-nav-bar > .left-content > * {
+      translate: 0 calc(-1 * var(--ytmusic-nav-bar-height));
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+
+/* Title bar pills end where the page starts, clear of the search bar and mini player */
+#ytmd-title-bar-main-panel,
+#ytmd-title-bar-main-panel ~ [data-fullscreen] {
+  top: 2px !important;
+  height: 28px !important;
+}
+
+/* Player bar: the top bar's gradual blur, upside down. #player-bar-background draws it for the whole bar. */
+@media (min-width: 616px) {
+  body ytmusic-app-layout:not([player-ui-state="PLAYER_PAGE_OPEN"]) > #player-bar-background.ytmusic-app-layout {
+    top: auto !important;
+    bottom: 0 !important;
+    height: calc(var(--ytmusic-player-bar-height) + 40px) !important;
+    backdrop-filter: none !important;
+    animation-fill-mode: backwards !important;
+    will-change: auto !important;
+    view-transition-name: none !important;
+    pointer-events: none;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    &::before {
+      backdrop-filter: blur(5px);
+      mask-image: linear-gradient(to top, black 60%, rgba(0, 0, 0, 0.7) 75%, rgba(0, 0, 0, 0.25) 90%, transparent);
+    }
+    &::after {
+      backdrop-filter: blur(32px);
+      mask-image: linear-gradient(to top, black 50%, rgba(0, 0, 0, 0.75) 62%, rgba(0, 0, 0, 0.25) 78%, transparent 90%);
+    }
+  }
+  /* The popup below can only blur the page if the bar and its button group are not isolated,
+     not even by a finished opacity animation */
+  ytmusic-app-layout > ytmusic-player-bar.ytmusic-app {
+    backdrop-filter: none !important;
+    animation-fill-mode: backwards !important;
+
+    &,
+    & #right-controls {
+      view-transition-name: none !important;
+    }
+  }
+}
+
+/* Popup of the arrow (volume, repeat, shuffle): float it above the bar instead of covering the song menu */
+ytmusic-player-bar #expanding-menu {
+  inset: auto 12px calc(100% + 8px) auto !important;
+  padding: 6px 12px !important;
+  border-radius: 14px !important;
+  background: rgba(20, 20, 24, 0.45) !important;
+  backdrop-filter: blur(24px);
+  /* Lets the pointer cross the gap without closing it */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 -24px;
+  }
+}
+
+/* Seek bar: YTM starts it at the window edge; inset both ends by 16px.
+   The slider has its own 16px inner margin, so left: 0 puts the visible bar at 16px. */
+ytmusic-app-layout:not([player-fullscreened]) > ytmusic-player-bar #progress-bar.ytmusic-player-bar {
+  left: 0 !important;
+  width: calc(100vw - 32px) !important;
+}
+ytmusic-app-layout:not([player-fullscreened]) > ytmusic-miniplayer .ytMusicMiniPlayerProgressBarWrapper {
+  left: 16px !important;
+  right: 16px !important;
+  width: auto !important;
+}
+
+/* The cover color alone vanishes on a background made from the same cover: mix it with white and outline it */
+ytmusic-app-layout:not([player-fullscreened]) > ytmusic-player-bar #progress-bar.ytmusic-player-bar,
+ytmusic-app-layout:not([player-fullscreened]) > ytmusic-miniplayer .ytMusicMiniPlayerProgressBarWrapper .ytMusicMiniPlayerProgressBar {
+  --glassy-seek-color: color-mix(in oklab, var(--paper-progress-active-color-1, white) 30%, white);
+  --paper-slider-active-color: var(--glassy-seek-color) !important;
+  --paper-slider-knob-color: var(--glassy-seek-color) !important;
+  --paper-slider-knob-start-color: var(--glassy-seek-color) !important;
+  --paper-slider-container-color: rgba(255, 255, 255, 0.28);
+  --paper-slider-secondary-color: rgba(255, 255, 255, 0.16);
+  --paper-progress-height: 3px;
+  --yt-sys-color-baseline--static-brand-red: var(--glassy-seek-color) !important;
+  --yt-sys-color-baseline--static-magenta: var(--glassy-seek-color) !important;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55));
+}
+ytmusic-app-layout > ytmusic-miniplayer .ytMusicMiniPlayerProgressBar::-webkit-slider-thumb {
+  background: var(--glassy-seek-color) !important;
+}
+
+/* ============================================== */
+/* 12. BROWSE PAGES: SPACING & FADES              */
+/* ============================================== */
+/* Tighter vertical spacing: top bar, filter chips, and the gaps between shelves */
+ytmusic-app,
+ytmusic-app-layout {
+  --ytmusic-nav-bar-height: 56px !important;
+}
+/* music-player.css pads the bar by 24px here, to clear the window buttons */
+html[data-os="Macintosh"] :is(ytmusic-app, ytmusic-app-layout) {
+  --ytmusic-nav-bar-height: 80px !important;
+}
+ytmusic-chip-cloud-chip-renderer[chip-style="STYLE_LARGE_TRANSLUCENT_AND_SELECTED_WHITE"] {
+  padding-block: 12px 4px !important;
+}
+ytmusic-carousel-shelf-renderer {
+  --ytmusic-header-padding: 16px 0 8px;
+
+  & .carousel.ytmusic-carousel-shelf-renderer {
+    margin-bottom: 8px;
+  }
+}
+
+/* Narrow side margins: headings, chips, covers, songs, search box and avatar share the same two lines */
+ytmusic-app {
+  --glassy-side-margin: 32px;
+}
+@media (max-width: 935px) {
+  ytmusic-app {
+    --glassy-side-margin: 24px;
+  }
+}
+@media (max-width: 615px) {
+  ytmusic-app {
+    --glassy-side-margin: 16px;
+  }
+}
+@media (min-width: 616px) {
+  ytmusic-app {
+    --ytmusic-content-width: min(100vw - 2 * var(--glassy-side-margin) - var(--ytmusic-guide-width), 1478px) !important;
+  }
+  ytmusic-nav-bar .right-content.ytmusic-nav-bar {
+    right: 0 !important;
+    padding-right: calc((100vw - var(--ytmusic-guide-width) - var(--ytmusic-content-width)) / 2) !important;
+  }
+}
+@media (min-width: 936px) and (max-width: 1577px) {
+  ytmusic-nav-bar:not([is-search-page]) .center-content.ytmusic-nav-bar {
+    /* next to a collapsed sidebar it starts at 172px, clear of the logo */
+    padding-left: max(var(--glassy-side-margin), 172px - var(--ytmusic-guide-width)) !important;
+  }
+}
+/* YTM centers the page in windows this wide */
+@media (min-width: 1578px) {
+  ytmusic-nav-bar:not([is-search-page]) .center-content.ytmusic-nav-bar {
+    padding-left: max(0px, 172px - var(--ytmusic-guide-width) - (100vw - var(--ytmusic-guide-width) - var(--ytmusic-content-width)) / 2) !important;
+  }
+}
+/* Rows come to rest in line with their heading, never with a cover inside the fade.
+   Not in the Related tab or on album pages: rows sit in a narrower column there. */
+ytmusic-carousel-shelf-renderer:not(ytmusic-player-page *, ytmusic-two-column-browse-results-renderer *) {
+  padding-inline: 0 !important;
+
+  & ytmusic-carousel:not([fullbleed-style="MUSIC_CAROUSEL_SHELF_FULLBLEED_STYLE_CONTENT_NOT_INSET"]) {
+    --ytmusic-carousel-content-inset: var(--glassy-side-margin) !important;
+  }
+  & #items.ytmusic-carousel {
+    --glassy-row-inset: var(--glassy-side-margin);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--glassy-row-inset) var(--glassy-side-margin);
+
+    &:has(> ytmusic-responsive-list-item-renderer) {
+      /* songs have 20px of padding of their own */
+      --glassy-row-inset: max(0px, var(--glassy-side-margin) - 20px);
+    }
+    & > * {
+      scroll-snap-align: start;
+    }
+    & > :last-child {
+      scroll-snap-align: end;
+    }
+    /* Reach into the margin, so covers fade out there and not while fully in view */
+    @media (min-width: 936px) {
+      box-sizing: content-box;
+      padding-inline: var(--glassy-row-inset) var(--glassy-side-margin);
+      width: calc(var(--ytmusic-content-width) + var(--glassy-side-margin) - var(--glassy-row-inset)) !important;
+    }
+  }
+}
+
+/* Fade what scrolls instead of cutting it off. The fade is gone at the very start and end. */
+@property --glassy-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glassy-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes glassy-fade-start {
+  to {
+    --glassy-fade-start: 32px;
+  }
+}
+@keyframes glassy-fade-end {
+  from {
+    --glassy-fade-end: 32px;
+  }
+}
+ytmusic-player-page:not([player-fullscreened]) #tab-renderer:has(> * ytmusic-player-queue),
+ytmusic-guide-section-renderer #items.scroller {
+  mask-image: linear-gradient(transparent, black var(--glassy-fade-start), black calc(100% - var(--glassy-fade-end)), transparent);
+  animation: glassy-fade-start linear both, glassy-fade-end linear both;
+  animation-timeline: scroll(self);
+  animation-range: 0 48px, calc(100% - 48px) 100%;
+}
+
+/* The same sideways, for the filter chips and every row */
+ytmusic-carousel #items,
+#chips.ytmusic-chip-cloud-renderer {
+  mask-image: linear-gradient(to right, transparent, black var(--glassy-fade-start), black calc(100% - var(--glassy-fade-end)), transparent);
+  animation: glassy-fade-start linear both, glassy-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 48px, calc(100% - 48px) 100%;
+}
+
+/* The search page centers its search box over the results; when tight, that ran under the buttons */
+@media (min-width: 936px) and (max-width: 1149px) {
+  ytmusic-nav-bar[is-search-page] :is(.center-content, .right-content).ytmusic-nav-bar {
+    position: static !important;
+    transform: none !important;
+  }
+  ytmusic-nav-bar[is-search-page] .center-content.ytmusic-nav-bar {
+    width: 100% !important;
+    margin-left: 0 !important;
+    padding-left: var(--glassy-side-margin) !important;
+  }
+}
+
+/* An open search box covers the menu button and logo here: center it in the free space instead... */
+@media (min-width: 616px) and (max-width: 935px) {
+  ytmusic-nav-bar ytmusic-search-box[is-mobile-view]:is([has-query], [opened]) {
+    position: relative;
+    width: calc(100% - 16px);
+    margin-left: auto !important;
+  }
+}
+
+/* ...or hide them when there is no room */
+@media (max-width: 615px) {
+  ytmusic-nav-bar:has(ytmusic-search-box:is([has-query], [opened])) > :is(.left-content, .right-content) {
+    visibility: hidden;
+  }
+}
+
+/* No room for the back and forward buttons beside the account button */
+@media (max-width: 415px) {
+  ytmusic-nav-bar .right-content > div:not([class]) {
+    display: none !important;
+  }
+}
+
+/* The menu opens over the page below 936px, so it needs its own background */
+@media (max-width: 935px) {
+  ytmusic-app #guide[opened] #guide-wrapper {
+    background: rgba(12, 12, 14, 0.6) !important;
+    backdrop-filter: blur(30px) !important;
+  }
+}
+
+/* ============================================== */
+/* 13. PLAYER PAGE IN A WINDOW                    */
+/* ============================================== */
+/* --glassy-window-top: height of the title bar above the page.
+   --glassy-title-strip: the part the floating player must keep free. Linux needs none, its
+   buttons can be hidden. Windows and macOS draw their own on top of the page. */
+html {
+  --glassy-window-top: var(--menu-bar-height, 0px);
+  --glassy-title-strip: 0px;
+}
+html[data-os="Windows"] {
+  --glassy-title-strip: var(--glassy-window-top);
+}
+/* No in-app menu by default, but the window buttons are still there */
+html[data-os="Macintosh"] {
+  --glassy-window-top: var(--menu-bar-height, 32px);
+  --glassy-title-strip: var(--glassy-window-top);
+}
+/* The player pages hide the search bar, which macOS windows are moved by */
+html[data-os="Macintosh"] body:not(:has(#ytmd-title-bar-main-panel, ytmusic-app-layout[player-fullscreened]))::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--glassy-window-top);
+  -webkit-app-region: drag;
+}
+
+/* The shader background is placed for a 240px sidebar; pin it to the window at any sidebar width */
+ytmusic-player-page:not([player-fullscreened]) > :is(#better-lyrics-kawarp-player, #better-lyrics-kawarp-backdrop-player) {
+  top: calc(-1 * var(--glassy-page-top, calc(var(--menu-bar-height, 0px) + var(--ytmusic-nav-bar-height)))) !important;
+  left: calc(-1 * var(--ytmusic-guide-width, 0px)) !important;
+  width: 100vw !important;
+  height: 100vh !important;
+}
+
+/* YTM clips this box, which cuts the panel and artwork shadows off in a straight line */
+ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) > .content {
+  overflow: visible !important;
+}
+
+/* Room between the Song/Video switch and the artwork */
+@media (min-width: 616px) and (max-width: 1279px) and (min-height: 481px), (min-width: 616px) and (min-height: 481px) and (max-height: 719px) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]):not([blyrics-dfs]):not([player-ui-state="MINIPLAYER"]) #main-panel > #player.ytmusic-player-page[has-av-switcher] {
+    --glassy-av-room: 44px;
+    margin-top: var(--glassy-av-room) !important;
+  }
+}
+
+/* YTM pads the panel from the artwork's current size, so a resize can shrink the artwork to 0px for good */
+@media (max-width: 1279px), (max-height: 719px) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled], [player-ui-state="MINIPLAYER"]) #main-panel.ytmusic-player-page {
+    padding: 0 !important;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled], [player-ui-state="MINIPLAYER"], [blyrics-video-mode], [video-mode]) #player.ytmusic-player-page {
+    max-width: min(100% - 16px, var(--blyrics-album-art-size, 400px), 100vh - var(--menu-bar-height, 0px) - var(--ytmusic-nav-bar-height) - var(--ytmusic-player-bar-height) - 4 * var(--ytmusic-player-page-vertical-padding) - var(--glassy-av-room, 0px)) !important;
+  }
+}
+
+/* Up to 935px YTM stacks the page and sizes the player by window width, pushing the panel offscreen */
+@media (min-width: 616px) and (max-width: 935px) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) #main-panel.ytmusic-player-page {
+    flex: 0 0 40% !important;
+    height: auto !important;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) #side-panel.ytmusic-player-page {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 16px 0 !important;
+  }
+  .blyrics-container {
+    font-size: 2.8rem;
+  }
+}
+
+/* Portrait: cap the artwork to its 40% share of the height */
+@media (min-width: 616px) and (max-width: 935px) and (max-aspect-ratio: 0.9999) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]):not([player-ui-state="MINIPLAYER"]) #player.ytmusic-player-page {
+    max-width: calc((100vh - var(--menu-bar-height, 0px) - var(--ytmusic-nav-bar-height) - 80px) * 0.4 - max(32px, 16px + var(--glassy-av-room, 0px))) !important;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]):not([player-ui-state="MINIPLAYER"]):is([blyrics-video-mode], [video-mode]) #player.ytmusic-player-page {
+    max-width: calc(((100vh - var(--menu-bar-height, 0px) - var(--ytmusic-nav-bar-height) - 80px) * 0.4 - max(32px, 16px + var(--glassy-av-room, 0px))) * var(--blyrics-video-aspect-ratio, 1.7778)) !important;
+  }
+}
+
+/* Landscape windows have no height to stack in: keep the two columns */
+@media (min-width: 616px) and (max-width: 935px) and (min-aspect-ratio: 1/1) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) .content.ytmusic-player-page {
+    flex-direction: row !important;
+    gap: 16px;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) #main-panel.ytmusic-player-page {
+    flex: 1 1 0 !important;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) #side-panel.ytmusic-player-page {
+    margin-top: 0 !important;
+  }
+}
+
+/* Narrow panels: fit the tabs beside the collapsed footer badge */
+@container (max-width: 440px) {
+  ytmusic-player-page tp-yt-paper-tabs.tab-header-container tp-yt-paper-tab.tab-header {
+    margin: 0 1px !important;
+    padding: 0 8px !important;
+  }
+}
+@container (max-width: 350px) {
+  ytmusic-player-page tp-yt-paper-tabs.tab-header-container tp-yt-paper-tab.tab-header {
+    padding: 0 5px !important;
+    font-size: 11px !important;
+  }
+  ytmusic-player-page tp-yt-paper-tabs.tab-header-container .blyrics-footer__container {
+    display: none !important;
+  }
+}
+
+/* Short windows: spend the height on lyrics, not on spacing */
+@media (max-height: 600px) {
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) {
+    --ytmusic-player-page-vertical-padding: 8px;
+    --blyrics-bottom-spacing: 8px;
+  }
+  ytmusic-player-page:not([player-fullscreened], [is-mweb-modernization-enabled]) tp-yt-paper-tabs.tab-header-container {
+    margin-block: 6px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+}
+@media (max-height: 520px) {
+  ytmusic-player-page:not([player-fullscreened]) #side-panel:not(:hover, :focus-within) .blyrics-dock {
+    opacity: 0;
+  }
+}
+
+/* Narrow queue: room for titles instead of nested padding */
+@media (max-width: 935px) {
+  ytmusic-player-page:not([player-fullscreened]) #tab-renderer:has(> * ytmusic-player-queue) {
+    padding-inline: 6px !important;
+  }
+  ytmusic-player-page:not([player-fullscreened]) ytmusic-player-queue ytmusic-player-queue-item {
+    margin-inline: 2px !important;
+  }
+  ytmusic-player-page:not([player-fullscreened]) ytmusic-player-queue-item .left-items {
+    margin-right: 10px !important;
+  }
+}
+
+/* The Song/Video switch would cover the artwork */
+@media (max-height: 480px) {
+  ytmusic-player-page:not([player-fullscreened]) #av-id {
+    display: none !important;
+  }
+}
+
+/* ============================================== */
+/* 14. MOBILE LAYOUT (BELOW 616PX)                */
+/* ============================================== */
+/* Below 616px YTM switches to its mobile web player. The rules here follow the Android app. */
+@media (max-width: 615px) {
+  /* YTM hides this for videos and slides the video there instead, but misplaces it after a live resize */
+  .mweb-thumbnail-image-wrapper img.thumbnail {
+    display: block !important;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  ytmusic-player-page[is-mweb-modernization-enabled]:not([player-page-open][player-page-ui-state="FULL_PLAYER_VIEW"]) #player.ytmusic-player-page {
+    visibility: hidden;
+  }
+  /* YTM sizes the artwork through inline margins that go stale on a live resize.
+     408px is what the title bar, title, controls and tabs around it need. */
+  ytmusic-player-page[is-mweb-modernization-enabled][player-page-ui-state="FULL_PLAYER_VIEW"]:not([player-fullscreened], [video-mode], [blyrics-video-mode]) #player.ytmusic-player-page {
+    flex: none !important;
+    width: min(100vw - 64px, var(--ytmusic-player-page-inner-height) - 408px);
+    aspect-ratio: 1;
+    margin: auto !important;
+  }
+  ytmusic-player-page[is-mweb-modernization-enabled][player-page-ui-state="FULL_PLAYER_VIEW"]:is([video-mode], [blyrics-video-mode]):not([player-fullscreened]) #player.ytmusic-player-page {
+    flex: none !important;
+    aspect-ratio: var(--blyrics-video-aspect-ratio, 16 / 9);
+    margin: auto 0 !important;
+  }
+  /* The search and player bars are not shown here, so do not reserve their height */
+  ytmusic-app-layout[player-page-open] > ytmusic-player-page[slot="player-page"][is-mweb-modernization-enabled]:not([player-fullscreened]) {
+    --glassy-page-top: var(--glassy-window-top);
+    margin-top: var(--glassy-window-top) !important;
+    height: calc(100vh - var(--glassy-window-top)) !important;
+  }
+  ytmusic-app-layout[is-mweb-modernization-enabled][player-page-open] > #player-bar-background {
+    display: none;
+  }
+}
+
+/* The mobile play button is a white disc, so the global white icon is invisible on it */
+ytmusic-player-controls #play-pause-button yt-icon {
+  color: #030303;
+}
+
+/* YTM hides both bars under the mobile player and forgets them when the window grows */
+ytmusic-app-layout[player-visible]:not([player-fullscreened], [is-mweb-modernization-enabled][player-page-open]) > :is(ytmusic-nav-bar, [slot="player-bar"]) {
+  visibility: visible !important;
+}
+
+/* Browsing in a narrow window: the player bar is a floating glass card */
+@media (max-width: 615px) {
+  ytmusic-app-layout:not([player-page-open]) > #player-bar-background {
+    display: none !important;
+  }
+  ytmusic-app-layout:not([player-page-open]) > [slot="player-bar"] {
+    left: 8px !important;
+    bottom: 8px !important;
+    width: calc(100vw - 16px) !important;
+    border-radius: 14px;
+    background: rgba(12, 12, 14, 0.45) !important;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+  ytmusic-app-layout:not([player-page-open]) > [slot="player-bar"] #progress-bar.ytmusic-player-bar {
+    width: calc(100% - 32px) !important;
+  }
+  ytmusic-app-layout:not([player-visible], [player-page-open]) > [slot="player-bar"] {
+    visibility: hidden !important;
+  }
+}
+
+/* YTM slides this sheet over the mobile player; the auto height above leaves it at 300px */
+ytmusic-player-page[is-mweb-modernization-enabled]:not([player-fullscreened]) #side-panel.ytmusic-player-page {
+  height: 100vh !important;
+}
+
+/* Closed: the same place titlebar.css gives it when the in-app menu is on */
+html[data-os="Macintosh"] ytmusic-player-page[is-mweb-modernization-enabled]:not([player-fullscreened], [is-tabs-view]) .side-panel.ytmusic-player-page {
+  transform: translateY(calc(var(--ytmusic-player-page-inner-height) - var(--ytmusic-player-page-tabs-header-height) - var(--ytmusic-player-page-player-bar-height) - var(--glassy-window-top)));
+}
+
+/* Closed, only its tabs show: its own box and wide shadow drew a hard edge under the play button */
+ytmusic-player-page[is-mweb-modernization-enabled]:not([player-fullscreened], [is-tabs-view]) #side-panel.ytmusic-player-page {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Lyrics and queue sheet: song on top, sheet in the middle, controls below */
+@media (max-width: 615px) {
+  ytmusic-player-page[is-mweb-modernization-enabled][player-page-open][player-page-ui-state="TABS_VIEW"]:not([player-fullscreened]) {
+    --glassy-sheet-controls: 0px;
+
+    & #side-panel.ytmusic-player-page {
+      height: calc(100vh - var(--glassy-window-top) - var(--ytmusic-player-page-player-bar-height, 64px) - var(--glassy-sheet-controls) - 8px) !important;
+      max-height: none !important;
+      min-height: 0 !important;
+    }
+
+    @media (min-height: 561px) {
+      --glassy-sheet-controls: 108px;
+
+      & #main-panel.ytmusic-player-page {
+        top: 0 !important;
+        height: 100% !important;
+        transform: none !important;
+        /* it lies over the song on top, which closes the sheet when clicked */
+        pointer-events: none;
+      }
+      & #main-panel > :not(#player-controls),
+      & #right-controls-mweb {
+        visibility: hidden !important;
+      }
+      & #player-controls .content-info-wrapper {
+        display: none !important;
+      }
+      & #player-controls.ytmusic-player-page {
+        position: absolute !important;
+        inset: auto 24px 4px 24px !important;
+        width: auto !important;
+        margin: 0 !important;
+        transform: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+      }
+      & #player-controls .controls {
+        height: 60px;
+        margin-top: -16px !important;
+      }
+      & #player-controls .play-pause-button-wrapper {
+        scale: 0.75;
+      }
+    }
+
+    /* Floating window: only the song and its lyrics */
+    @media (max-height: 480px) {
+      & tp-yt-paper-tabs.tab-header-container,
+      & #side-panel:not(:hover, :focus-within) .blyrics-dock {
+        display: none !important;
+      }
+    }
+  }
+}
+
+/* Better Lyrics paints a black backdrop and wide margins below 616px; the shader background is enough */
+@media (max-width: 615px) {
+  ytmusic-app-layout .blyrics-container::before,
+  ytmusic-app-layout .blyrics-container::after {
+    display: none !important;
+  }
+  ytmusic-app-layout .blyrics-container > div,
+  ytmusic-app-layout .blyrics-container > .blyrics-credits {
+    margin-inline: 0.75rem !important;
+  }
+}
+
+/* ============================================== */
+/* 15. FLOATING PLAYER (SMALL WINDOWS)            */
+/* ============================================== */
+/* Only the current song */
+@media (max-width: 615px) and (max-height: 480px), (max-width: 299px) {
+  html:not(:hover) #ytmd-title-bar-main-panel,
+  html:not(:hover) #ytmd-title-bar-main-panel ~ [data-fullscreen] {
+    opacity: 0;
+  }
+  ytmusic-app-layout[player-page-open] > ytmusic-nav-bar {
+    display: none;
+  }
+  ytmusic-app-layout[player-page-open] > ytmusic-player-page[slot="player-page"][is-mweb-modernization-enabled][player-page-ui-state="FULL_PLAYER_VIEW"]:not([player-fullscreened]) {
+    --glassy-page-top: 0px;
+    margin-top: 0 !important;
+    height: 100vh !important;
+  }
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] {
+    & :is(#side-panel, #collapse-button, .context-menu-button, #av-id, .top-row-buttons, ytmusic-player-bar, ytmusic-miniplayer) {
+      display: none !important;
+    }
+    & #music-player-wrapper {
+      position: absolute !important;
+      inset: 0 !important;
+      height: auto !important;
+    }
+    & #player :is(#song-image, #song-video, #movie_player, .html5-video-container, video, #thumbnail, img) {
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 0 !important;
+      object-fit: cover !important;
+    }
+    & #main-panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(transparent 15%, rgba(0, 0, 0, 0.85) 75%);
+      pointer-events: none;
+    }
+    & #player-controls.ytmusic-player-page {
+      position: absolute !important;
+      inset: auto 16px 8px 16px !important;
+      width: auto !important;
+      margin: 0 !important;
+      z-index: 1;
+    }
+  }
+  ytmusic-player-page[is-mweb-modernization-enabled][player-page-ui-state="FULL_PLAYER_VIEW"]:not([player-fullscreened], [player-ui-state="MINIPLAYER"]):not([blyrics-dfs]) #player.ytmusic-player-page {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+    border-radius: 0 !important;
+  }
+  ytmusic-player-controls .play-pause-button-wrapper {
+    flex-shrink: 0;
+  }
+}
+
+/* Wide: artwork beside the controls */
+@media (max-width: 615px) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] {
+    --glassy-float-art: min(100vh - var(--glassy-title-strip) - 20px, 38vw);
+  }
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] #music-player-wrapper {
+    inset: calc(50% + var(--glassy-title-strip) / 2 - var(--glassy-float-art) / 2) auto auto 10px !important;
+    width: var(--glassy-float-art) !important;
+    height: var(--glassy-float-art) !important;
+  }
+  ytmusic-player-page[is-mweb-modernization-enabled][player-page-ui-state="FULL_PLAYER_VIEW"]:not([player-fullscreened], [player-ui-state="MINIPLAYER"]):not([blyrics-dfs]) #player.ytmusic-player-page {
+    border-radius: 10px !important;
+  }
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] #main-panel::after {
+    display: none;
+  }
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] #player-controls.ytmusic-player-page {
+    inset: calc(50% + var(--glassy-title-strip) / 2) 12px auto calc(var(--glassy-float-art) + 24px) !important;
+    transform: translateY(-50%) !important;
+  }
+}
+
+/* Too low for everything: drop the seek bar, then shuffle and repeat */
+@media (max-width: 615px) and (max-height: 200px) {
+  ytmusic-player-controls .progress-bar-container {
+    display: none !important;
+  }
+  ytmusic-player-controls .controls {
+    height: 48px;
+  }
+  ytmusic-player-controls .play-pause-button-wrapper {
+    scale: 0.65;
+  }
+  ytmusic-player-controls .title {
+    font-size: 18px !important;
+    line-height: 1.3 !important;
+  }
+}
+@media (max-width: 480px) and (max-height: 480px) and (min-aspect-ratio: 3/2) {
+  ytmusic-player-controls .controls :is(.shuffle, .repeat) {
+    display: none !important;
+  }
+  ytmusic-player-controls .controls {
+    justify-content: space-evenly;
+  }
+}
+
+/* A bit higher: smaller controls, so nothing touches the edges */
+@media (max-width: 615px) and (min-height: 201px) and (max-height: 280px) {
+  ytmusic-player-controls .title {
+    font-size: 19px !important;
+    line-height: 1.3 !important;
+  }
+  ytmusic-player-controls .progress-bar-container {
+    height: 40px;
+  }
+  ytmusic-player-controls .controls {
+    height: 52px;
+  }
+  ytmusic-player-controls .play-pause-button-wrapper {
+    scale: 0.7;
+  }
+}
+@media (max-width: 615px) and (max-height: 240px) {
+  html:is([data-os="Windows"], [data-os="Macintosh"]) ytmusic-player-controls .progress-bar-container {
+    display: none !important;
+  }
+}
+
+/* Tiny: down to a 160x64 strip or a 160x160 square */
+@media (max-width: 299px), (max-width: 615px) and (max-height: 119px) {
+  ytmusic-player-controls .controls :is(.shuffle, .repeat),
+  ytmusic-player-controls .progress-bar-container {
+    display: none !important;
+  }
+  ytmusic-player-controls .controls {
+    height: 36px;
+    justify-content: space-evenly;
+  }
+  ytmusic-player-controls .controls :is(.previous-button, .next-button) {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+  }
+  ytmusic-player-controls .play-pause-button-wrapper {
+    margin: -18px !important;
+    scale: 0.5;
+  }
+  ytmusic-player-controls :is(.title, .byline) {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+  }
+}
+@media (max-width: 615px) and (max-height: 119px) and (min-aspect-ratio: 3/2) {
+  ytmusic-player-page[player-page-ui-state="FULL_PLAYER_VIEW"] {
+    --glassy-float-art: min(100vh - 16px, 30vw);
+  }
+}
+@media (max-width: 615px) and (max-height: 99px) {
+  ytmusic-player-controls .byline-wrapper {
+    display: none !important;
+  }
+  ytmusic-player-controls .content-info-wrapper {
+    height: 18px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+@media (max-width: 199px) and (min-aspect-ratio: 3/2) {
+  ytmusic-player-controls .controls .previous-button {
+    display: none !important;
+  }
+}
+
+/* 616px and wider, but low: give the search bar and sidebar space to the player */
+@media (min-width: 616px) and (max-height: 380px), (min-width: 616px) and (max-width: 935px) and (max-height: 480px) {
+  html ytmusic-app-layout[player-page-open]:not([player-fullscreened]) {
+    --ytmusic-nav-bar-height: 0px !important;
+    --ytmusic-guide-width: 0px !important;
+  }
+  ytmusic-app-layout[player-page-open]:not([player-fullscreened]) > :is(ytmusic-nav-bar, #nav-bar-background, #guide, #mini-guide, #mini-guide-background) {
+    display: none !important;
+  }
+}
+
+/* Lower still: the player bar becomes the whole window */
+@media (min-width: 616px) and (max-height: 260px) {
+  ytmusic-app-layout[player-visible]:not([player-fullscreened]) {
+    --ytmusic-player-bar-height: calc(100vh - var(--glassy-window-top) - 8px) !important;
+
+    & > :is(ytmusic-nav-bar, #nav-bar-background, #guide, #mini-guide, #mini-guide-background) {
+      display: none !important;
+    }
+    /* Hidden, not removed: the browse page carries the blurred cover background */
+    & > #content,
+    & > #content * {
+      visibility: hidden !important;
+    }
+    & > #content :is(#browse-page, #search-page)::before {
+      visibility: visible;
+    }
+    & > ytmusic-player-page > .content {
+      visibility: hidden;
+    }
+    & > [slot="player-bar"] :is(.thumbnail-image-wrapper, .ytmusicTrackInfoThumbnailWrapper),
+    & > [slot="player-bar"] :is(.thumbnail-image-wrapper img.image, .ytmusicTrackInfoThumbnail) {
+      display: block !important;
+      flex: none;
+      width: min(100vh - 72px, 96px) !important;
+      height: min(100vh - 72px, 96px) !important;
+      object-fit: cover;
+    }
+    & > ytmusic-miniplayer .ytmusicTrackInfoContentInfoWrapper {
+      margin-left: 12px;
+    }
+  }
+}
+
+/* As a strip: the bar fills the window and the title bar shows on hover */
+@media (min-width: 616px) and (max-height: 119px) {
+  html:not(:hover) #ytmd-title-bar-main-panel,
+  html:not(:hover) #ytmd-title-bar-main-panel ~ [data-fullscreen] {
+    opacity: 0;
+  }
+  ytmusic-app-layout[player-visible]:not([player-fullscreened]) {
+    --ytmusic-player-bar-height: 100vh !important;
+
+    & > [slot="player-bar"] :is(.thumbnail-image-wrapper, .ytmusicTrackInfoThumbnailWrapper),
+    & > [slot="player-bar"] :is(.thumbnail-image-wrapper img.image, .ytmusicTrackInfoThumbnail) {
+      width: calc(100vh - 24px) !important;
+      height: calc(100vh - 24px) !important;
+    }
+  }
+}
+
+/* Keep only the close button of the title bar, and the title clear of it */
+@media (max-width: 615px) and (max-height: 200px), (max-width: 299px), (min-width: 616px) and (max-height: 119px) {
+  html:not([data-os="Windows"], [data-os="Macintosh"]) #ytmd-title-bar-main-panel,
+  #ytmd-title-bar-main-panel ~ [data-fullscreen] button:not(:last-child) {
+    display: none !important;
+  }
+  #ytmd-title-bar-main-panel ~ [data-fullscreen] {
+    right: 4px !important;
+    height: 20px !important;
+    padding: 0 !important;
+  }
+  /* The drag strip would take clicks meant for the buttons below it */
+  html:not([data-os="Windows"], [data-os="Macintosh"]) div:has(+ #ytmd-title-bar-main-panel) {
+    height: 22px !important;
+  }
+}
+@media (max-width: 615px) and (max-height: 200px) and (min-aspect-ratio: 3/2) {
+  ytmusic-player-controls .title {
+    margin-right: 18px !important;
+  }
+}
+@media (min-width: 616px) and (max-height: 99px) {
+  ytmusic-app-layout[player-visible]:not([player-fullscreened]) > [slot="player-bar"] {
+    box-sizing: border-box;
+    padding-right: 32px !important;
+  }
+}
 `;
 
 function ensureStyleAfterBlyrics(styleEl) {
@@ -3068,6 +3999,166 @@ const NANKILL_MINI_PLAYER_INTERACTIVE_SELECTOR = [
   '.ytMusicMiniPlayerProgressBarWrapper',
   '.ytMusicMiniPlayerVolumePopup',
 ].join(', ');
+
+// Same sizes as in "15. FLOATING PLAYER": nothing but the player fits there.
+const FLOATING_PLAYER_QUERY = window.matchMedia('(max-width: 615px) and (max-height: 480px), (max-width: 299px)');
+const NO_LYRICS_ROOM_QUERY = window.matchMedia('(max-width: 615px) and (max-height: 299px), (max-width: 299px)');
+
+// YTM A/B tests two player bars: ytmusic-player-bar, and ytmusic-miniplayer, which
+// has no toggle button and opens or closes the page when clicked anywhere.
+function clickPlayerBar(bar, legacySelector) {
+  if (bar?.matches('ytmusic-miniplayer')) bar.click();
+  else bar?.querySelector(legacySelector)?.click();
+}
+
+// True while the player page is open only because the window became floating.
+let openedByFloating = false;
+
+function openPlayerWhenFloating() {
+  if (!FLOATING_PLAYER_QUERY.matches) return;
+  const layout = document.querySelector('ytmusic-app-layout');
+  const page = document.querySelector('ytmusic-player-page');
+  if (!layout?.hasAttribute('player-visible') || !page) return;
+
+  if (!layout.hasAttribute('player-page-open')) {
+    openedByFloating = true;
+    clickPlayerBar(layout.querySelector(':scope > [slot="player-bar"]'), '.content-info-wrapper');
+  }
+  if (!NO_LYRICS_ROOM_QUERY.matches) return;
+
+  // Back from the lyrics/queue sheet to the player, once YTM has opened the page.
+  requestAnimationFrame(() => {
+    if (page.getAttribute('player-page-ui-state') === 'TABS_VIEW') {
+      clickPlayerBar(page.querySelector('ytmusic-player-bar, ytmusic-miniplayer'), '.content-info-wrapper');
+    }
+  });
+}
+
+// Growing the window again returns to the page that was open before.
+function closePlayerAfterFloating() {
+  if (FLOATING_PLAYER_QUERY.matches || !openedByFloating) return;
+  // Let YTM finish switching between its mobile and desktop layouts first.
+  setTimeout(() => {
+    if (FLOATING_PLAYER_QUERY.matches || !openedByFloating) return;
+    openedByFloating = false;
+    const layout = document.querySelector('ytmusic-app-layout');
+    if (!layout?.hasAttribute('player-page-open')) return;
+    clickPlayerBar(layout.querySelector(':scope > [slot="player-bar"]'), '.toggle-player-page-button');
+  }, 300);
+}
+
+FLOATING_PLAYER_QUERY.addEventListener('change', openPlayerWhenFloating);
+FLOATING_PLAYER_QUERY.addEventListener('change', closePlayerAfterFloating);
+NO_LYRICS_ROOM_QUERY.addEventListener('change', openPlayerWhenFloating);
+
+// Page scrollbar. Chromium's overlay one cannot stop below the blurred top bar.
+const scrollThumb = document.createElement('div');
+scrollThumb.id = 'glassy-scroll-thumb';
+let scrollThumbTimer = 0;
+let scrollThumbDrag = null;
+let scrollPerThumbPixel = 1;
+
+// YTM's newer layout scrolls #content instead of the whole layout.
+function getPageScroller() {
+  const layout = document.getElementById('layout');
+  return layout?.hasAttribute('is-contained-content-layout-enabled') ? layout.querySelector(':scope > #content') : layout;
+}
+
+function showScrollThumb() {
+  const layout = document.getElementById('layout');
+  const scroller = getPageScroller();
+  if (!scroller) return;
+  const range = scroller.scrollHeight - scroller.clientHeight;
+  if (range <= 0 || layout.hasAttribute('player-page-open')) {
+    scrollThumb.classList.remove('visible');
+    return;
+  }
+
+  const navBar = layout.querySelector(':scope > ytmusic-nav-bar');
+  const playerBar = layout.hasAttribute('player-visible') && layout.querySelector(':scope > [slot="player-bar"]');
+  const top = (navBar?.getBoundingClientRect().bottom ?? 0) + 4;
+  const track = (playerBar ? playerBar.getBoundingClientRect().top : window.innerHeight) - 4 - top;
+  const height = Math.max(32, (track * scroller.clientHeight) / scroller.scrollHeight);
+  scrollPerThumbPixel = range / Math.max(1, track - height);
+  scrollThumb.style.height = `${height}px`;
+  scrollThumb.style.transform = `translateY(${top + scroller.scrollTop / scrollPerThumbPixel}px)`;
+  if (!scrollThumb.isConnected) document.body.append(scrollThumb);
+  scrollThumb.classList.add('visible');
+
+  clearTimeout(scrollThumbTimer);
+  scrollThumbTimer = setTimeout(() => {
+    if (!scrollThumbDrag && !scrollThumb.matches(':hover')) scrollThumb.classList.remove('visible');
+  }, 900);
+}
+
+// Hides the top bar after 30px of scrolling down and shows it after 30px up.
+let navLastScrollTop = 0;
+let navScrolled = 0;
+
+function syncNavHidden(scroller) {
+  const layout = document.getElementById('layout');
+  const delta = scroller.scrollTop - navLastScrollTop;
+  navLastScrollTop = scroller.scrollTop;
+  const sameDirection = delta * navScrolled > 0;
+  navScrolled = sameDirection ? navScrolled + delta : delta;
+
+  const inUse = layout.querySelector(':scope > ytmusic-nav-bar :is(:focus-visible, ytmusic-search-box[opened])');
+  if (inUse || scroller.scrollTop < 60 || navScrolled < -30) {
+    layout.classList.remove('glassy-nav-hidden');
+  } else if (navScrolled > 30) {
+    layout.classList.add('glassy-nav-hidden');
+  }
+}
+
+document.addEventListener('scroll', (event) => {
+  if (event.target !== getPageScroller()) return;
+  showScrollThumb();
+  syncNavHidden(event.target);
+}, { capture: true, passive: true });
+// Keyboard focus must never land on a hidden bar.
+document.addEventListener('focusin', (event) => {
+  if (event.target.closest?.('ytmusic-nav-bar')) document.getElementById('layout')?.classList.remove('glassy-nav-hidden');
+});
+document.addEventListener('mousemove', (event) => {
+  if (window.innerWidth - event.clientX <= 14) showScrollThumb();
+}, { passive: true });
+scrollThumb.addEventListener('mouseleave', showScrollThumb);
+scrollThumb.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  scrollThumbDrag = { y: event.clientY, scrollTop: getPageScroller().scrollTop };
+  scrollThumb.setPointerCapture(event.pointerId);
+  scrollThumb.classList.add('dragging');
+});
+scrollThumb.addEventListener('pointermove', (event) => {
+  if (!scrollThumbDrag) return;
+  getPageScroller().scrollTop =
+    scrollThumbDrag.scrollTop + (event.clientY - scrollThumbDrag.y) * scrollPerThumbPixel;
+});
+scrollThumb.addEventListener('lostpointercapture', () => {
+  scrollThumbDrag = null;
+  scrollThumb.classList.remove('dragging');
+  showScrollThumb();
+});
+
+const QUEUE_ROW_CONTROLS = [
+  'a',
+  'button',
+  'ytmusic-play-button-renderer',
+  'ytmusic-menu-renderer',
+  'tp-yt-paper-checkbox',
+  'yt-checkbox-renderer',
+  '.ytmusic-reorder-handle',
+].join(', ');
+
+// YTM's desktop queue only plays from the cover; make the rest of the row do the same.
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const row = event.target.closest('ytmusic-player-queue-item');
+  if (!row || row.hasAttribute('selected')) return;
+  if (event.target.closest(QUEUE_ROW_CONTROLS)) return;
+  row.querySelector('ytmusic-play-button-renderer')?.click();
+});
 
 let nankillMiniPlayerBlockerInstalled = false;
 
@@ -3590,11 +4681,22 @@ function setupFullscreenCursorObserver() {
 const NANKILL_SEARCH_GLASS_CLASS = 'nankill-search-glass-open';
 
 let nankillSearchGlassObserver = null;
+let nankillSuggestionsObserver = null;
 
 function isSearchGlassOpen() {
-  return Boolean(
+  const box =
     document.activeElement?.closest('ytmusic-search-box') ||
-    document.querySelector('ytmusic-search-box[opened]')
+    document.querySelector('ytmusic-search-box[opened]');
+  if (!box) return false;
+
+  // Suggestions arrive after the box opens, and may never come when signed out.
+  if (!nankillSuggestionsObserver) {
+    nankillSuggestionsObserver = new MutationObserver(syncSearchGlassState);
+    nankillSuggestionsObserver.observe(box, { childList: true, subtree: true });
+  }
+  // Without them the glass would be an empty pill.
+  return Boolean(
+    box.querySelector('#suggestion-list :is(ytmusic-search-suggestion, ytmusic-responsive-list-item-renderer)')
   );
 }
 
