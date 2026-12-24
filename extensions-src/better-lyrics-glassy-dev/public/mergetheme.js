@@ -3847,9 +3847,16 @@ ytmusic-player-page[is-mweb-modernization-enabled]:not([player-fullscreened], [i
     margin: -18px !important;
     scale: 0.5;
   }
-  ytmusic-player-controls :is(.title, .byline) {
-    font-size: 14px !important;
-    line-height: 1.3 !important;
+  ytmusic-player-controls .title {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+  }
+  ytmusic-player-controls .byline {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    color: rgba(255, 255, 255, 0.85) !important;
   }
 }
 @media (max-width: 615px) and (max-height: 119px) and (min-aspect-ratio: 3/2) {
@@ -3862,7 +3869,7 @@ ytmusic-player-page[is-mweb-modernization-enabled]:not([player-fullscreened], [i
     display: none !important;
   }
   ytmusic-player-controls .content-info-wrapper {
-    height: 18px !important;
+    height: 20px !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
