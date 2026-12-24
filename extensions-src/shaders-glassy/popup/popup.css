@@ -1,0 +1,963 @@
+/* Bundled rather than relying on a local install. Licence in the NOTICE beside
+   the file. */
+@font-face {
+  font-family: "Satoshi";
+  src: url("data-base64:../assets/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #28292c;
+  --raised: #303134;
+  --l1: rgba(255, 255, 255, 0.05);
+  --l2: rgba(255, 255, 255, 0.08);
+  --l3: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.07);
+  --text: rgba(255, 255, 255, 0.92);
+  --text-2: rgba(255, 255, 255, 0.55);
+  --text-3: rgba(255, 255, 255, 0.38);
+  --accent: #f20c32;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --r-card: 12px;
+  --r-control: 9px;
+  --r-pill: 999px;
+  --r-thumb-gap: 6px;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 420px;
+  height: 600px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Satoshi", Avenir, "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Chrome's popup ceiling. Fixed so tabs never resize the window. */
+.popup {
+  display: flex;
+  flex-direction: column;
+  height: 600px;
+}
+
+/* -- Header ---------------------------------------------------------------- */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  padding: 13px 16px 11px;
+}
+
+.brand {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.header__title {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.header__version {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.icon-button:hover {
+  color: var(--text);
+  background: var(--l2);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-button svg {
+  display: block;
+}
+
+/* -- Now playing ----------------------------------------------------------- */
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: none;
+  margin: 0 12px 9px;
+  /* Padding equals card radius minus thumb radius, keeping the curves concentric. */
+  padding: var(--r-thumb-gap) 12px var(--r-thumb-gap) var(--r-thumb-gap);
+  border-radius: var(--r-card);
+  background: var(--l1);
+}
+
+.now-playing--no-art {
+  padding: 12px;
+}
+
+.now-playing__thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--r-card) - var(--r-thumb-gap));
+  background: var(--l2);
+  overflow: hidden;
+}
+
+.now-playing__art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 500ms ease-in;
+}
+
+.now-playing__art--overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.now-playing__art--ready {
+  opacity: 1;
+}
+
+.now-playing__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.now-playing__song {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+/* Without min-width:0 a long title pushes the pill out instead of truncating. */
+.now-playing__song-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-playing__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 2px 7px 2px 5px;
+  border-radius: var(--r-pill);
+  background: var(--l2);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.now-playing__pill svg {
+  display: block;
+  flex: none;
+}
+
+.now-playing__artist {
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* -- Theme lock notice ----------------------------------------------------- */
+
+/* Sits above the tab bar so it explains the greyed-out controls on every tab. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  flex: none;
+  margin: 0 12px 9px;
+  padding: 9px 11px;
+  border-radius: var(--r-control);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--l2);
+}
+
+.notice__icon {
+  flex: none;
+  /* Nudged down to sit on the title's optical centre. */
+  margin-top: 1px;
+  color: var(--text-2);
+}
+
+.notice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notice__title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notice__body {
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* -- Tabs ------------------------------------------------------------------ */
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  margin: 0 12px;
+  padding: 3px;
+  border-radius: var(--r-control);
+  background: var(--l1);
+}
+
+.tab {
+  flex: 1;
+  padding: 7px 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-selected="true"] {
+  background: var(--l3);
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* -- Scroll region --------------------------------------------------------- */
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--l3) transparent;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  background-clip: content-box;
+  background-color: var(--l3);
+}
+
+.panel {
+  animation: panel-in 160ms var(--ease);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.group-label {
+  padding: 10px 10px 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.group-label:first-child {
+  padding-top: 4px;
+}
+
+/* -- Rows ------------------------------------------------------------------ */
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-card);
+  transition: background-color 160ms var(--ease);
+}
+
+.row:hover {
+  background: var(--l2);
+}
+
+.row__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row__label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.row__label--tooltip {
+  text-decoration: underline dotted rgba(255, 255, 255, 0.3);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.row__hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.subgroup {
+  transition: opacity 160ms var(--ease);
+}
+
+.subgroup--disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* -- Toggle ---------------------------------------------------------------- */
+
+.toggle {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--l3);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+
+.toggle::after {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-pill);
+  background: hsl(0, 0%, 96%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transform: translateX(0);
+  transition: transform 160ms var(--ease);
+}
+
+.toggle[aria-checked="true"] {
+  background: var(--accent);
+}
+
+.toggle[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toggle--lg {
+  width: 42px;
+  height: 24px;
+}
+
+.toggle--lg::after {
+  width: 20px;
+  height: 20px;
+}
+
+.toggle--lg[aria-checked="true"]::after {
+  transform: translateX(18px);
+}
+
+/* -- Slider ---------------------------------------------------------------- */
+
+.slider-row {
+  padding: 7px 10px 8px;
+  border-radius: var(--r-card);
+  transition: background-color 160ms var(--ease);
+}
+
+.slider-row:hover {
+  background: var(--l1);
+}
+
+.slider-row__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.slider-row__label {
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: underline dotted rgba(255, 255, 255, 0.3);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.slider-row__value {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-row__reset {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.slider-row:hover .slider-row__reset,
+.slider-row__reset:focus-visible {
+  opacity: 1;
+}
+
+.slider-row--modified .slider-row__reset {
+  opacity: 1;
+  color: var(--text-2);
+}
+
+.slider-row__reset:hover {
+  color: var(--text);
+  background: var(--l2);
+}
+
+.slider-row__reset svg {
+  display: block;
+}
+
+.slider {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) 0 var(--fill, 50%), var(--l3) var(--fill, 50%) 100%);
+}
+
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  border-radius: var(--r-pill);
+  background: hsl(0, 0%, 96%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition: transform 160ms var(--ease);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.slider::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--l3);
+}
+
+.slider::-moz-range-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.slider::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: hsl(0, 0%, 96%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* -- Tooltip --------------------------------------------------------------- */
+
+.tooltip-wrapper {
+  display: inline-flex;
+  border-radius: 3px;
+}
+
+.tooltip-wrapper:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Portalled so the scroll container cannot clip it. */
+.tooltip {
+  z-index: 100;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--l2);
+  border-radius: 8px;
+  background: hsl(220, 3%, 13%);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.45;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: tooltip-in 150ms var(--ease);
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* -- Cache ----------------------------------------------------------------- */
+
+.cache {
+  margin: 4px 0 0;
+  padding: 11px 12px;
+  border-radius: var(--r-card);
+  background: var(--l1);
+}
+
+.cache__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.cache__title {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cache__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 1.9;
+}
+
+.cache__label {
+  flex: none;
+  color: var(--text-2);
+}
+
+.cache__dots {
+  flex: 1;
+  border-bottom: 1px dashed var(--l2);
+}
+
+.cache__value {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.cache__error {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.mini-button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 7px;
+  background: var(--l2);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), scale 160ms var(--ease);
+}
+
+.mini-button:hover:not(:disabled) {
+  background: var(--l3);
+  color: var(--text);
+}
+
+.mini-button:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.mini-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mini-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mini-button svg {
+  display: block;
+}
+
+/* -- About ----------------------------------------------------------------- */
+
+.about__hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  /* Cancels .scroll's padding to sit flush. Keep matched if that changes. */
+  margin: -8px -12px 18px;
+  /* 22px = .scroll padding + .about__section padding, aligning logo to body copy. */
+  padding: 20px 22px 22px;
+  overflow: hidden;
+}
+
+.about__hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
+  pointer-events: none;
+}
+
+.about__mark {
+  position: relative;
+  flex: none;
+  display: block;
+  border-radius: 10px;
+}
+
+.about__hero-text {
+  position: relative;
+  min-width: 0;
+}
+
+.about__name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.about__tagline {
+  margin-inline: 0;
+  margin-block: 4px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.about__section {
+  padding: 0 10px;
+  margin-bottom: 17px;
+}
+
+.about__heading {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.about__body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.about__body a {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--l3);
+  text-underline-offset: 2px;
+}
+
+.about__body a:hover {
+  text-decoration-color: currentColor;
+}
+
+.about__body a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.about__list {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.about__list li {
+  margin-bottom: 3px;
+}
+
+/* -- Footer ---------------------------------------------------------------- */
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), scale 160ms var(--ease);
+}
+
+.text-button:hover:not(:disabled) {
+  background: var(--l2);
+  color: var(--text);
+}
+
+.text-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.text-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.text-button[aria-pressed="true"] {
+  background: var(--l3);
+  color: var(--text);
+}
+
+.text-button svg {
+  flex: none;
+}
+
+.footer__spacer {
+  flex: 1;
+}
+
+/* -- Locked controls ------------------------------------------------------- */
+
+/* Last in the file on purpose: these tie with the state rules they override
+   (`.toggle[aria-checked="true"]`, `.slider-row:hover`), so source order decides.
+   `:disabled` on the elements themselves is what actually blocks input — this only
+   makes that legible. */
+
+.text-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.row--disabled,
+.row--disabled:hover {
+  background: transparent;
+}
+
+.row--disabled .row__label,
+.row--disabled .row__hint {
+  color: var(--text-3);
+}
+
+.toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.toggle:disabled[aria-checked="true"] {
+  /* Desaturated so a pinned-on switch does not read as an accent-coloured
+     affordance the user could still act on. */
+  background: var(--l3);
+}
+
+.slider-row--disabled,
+.slider-row--disabled:hover {
+  background: transparent;
+}
+
+.slider-row--disabled .slider-row__label,
+.slider-row--disabled .slider-row__value {
+  color: var(--text-3);
+}
+
+/* Nothing to reset while the values are managed, so the button never reveals. */
+.slider-row--disabled .slider-row__reset {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.slider:disabled::-webkit-slider-runnable-track {
+  background: var(--l2);
+}
+
+.slider:disabled::-webkit-slider-thumb {
+  background: var(--text-3);
+}
+
+.slider:disabled::-moz-range-progress {
+  background: var(--l3);
+}
+
+.slider:disabled::-moz-range-thumb {
+  background: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.video-section {
+  margin: 20px 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.flash-warning {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms var(--ease), opacity 160ms var(--ease);
+}
+
+.flash-warning--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.flash-warning__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.flash-warning__text {
+  margin: 2px 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-card);
+  background: rgba(255, 181, 71, 0.1);
+  color: #ffb547;
+  font-size: 11px;
+  line-height: 1.45;
+}

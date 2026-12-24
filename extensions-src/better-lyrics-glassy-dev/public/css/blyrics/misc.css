@@ -1,0 +1,72 @@
+@font-face {
+	font-family: "Satoshi";
+	src: url("../../fonts/Satoshi-Variable.woff2") format("woff2");
+	font-weight: 300 900;
+	font-display: swap;
+}
+
+:root {
+	--noto-sans-cjk: "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC";
+	--noto-sans-universal:
+		"Noto Sans", var(--noto-sans-cjk), "Noto Sans Arabic", "Noto Sans Armenian",
+		"Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Georgian",
+		"Noto Sans Gujarati", "Noto Sans Hebrew", "Noto Sans Kannada",
+		"Noto Sans Khmer", "Noto Sans Lao Looped", "Noto Sans Lao",
+		"Noto Sans Malayalam", "Noto Sans Marchen", "Noto Sans Meetei Mayek",
+		"Noto Sans Multani", "Noto Sans NKo", "Noto Sans Old Permic",
+		"Noto Sans Shavian", "Noto Sans Sinhala", "Noto Sans Sunuwar",
+		"Noto Sans Takri", "Noto Sans Tamil", "Noto Sans Telugu",
+		"Noto Sans Thai Looped", "Noto Sans Thai", "Noto Sans Vithkuqi",
+		"Noto Sans Warang Citi";
+}
+
+.blyrics-hidden {
+	display: none !important;
+}
+
+/* Miscellaneous styles */
+.blyrics--error {
+	align-self: flex-start !important;
+	color: var(--blyrics-error-color);
+	cursor: default;
+	font-family: var(--blyrics-font-family, var(--blyrics-default-font-family));
+	font-size: var(--blyrics-font-size);
+	font-weight: var(--blyrics-font-weight);
+	line-height: 1;
+	margin-block: var(--blyrics-margin) !important;
+	opacity: var(--blyrics-error-opacity);
+	padding-bottom: var(--blyrics-padding) !important;
+	padding-top: var(--blyrics-padding) !important;
+	word-break: break-word;
+}
+
+.blyrics-container:not([data-layout="stage"]) > .blyrics-credits {
+	transition: opacity 0.7s ease;
+}
+
+.blyrics-background-line.blyrics-background-line--above {
+	margin-top: 0;
+	margin-bottom: 0.1em;
+}
+
+/* Bypass host GlassyFlow --blyrics-animate-scroll: 0 on :root when GPU lyrics mode is active. */
+:root[blyrics-webgl-lyrics] .blyrics-container.brs-layout {
+	--blyrics-animate-scroll: 1 !important;
+}
+
+/* Legacy renderer: disable glow & wobble when stylized animations are switched off. */
+:root[blyrics-disable-stylized-animations] {
+	--blyrics-animate-highlight-glow: 0;
+	--blyrics-animate-word-wobble: 0;
+}
+
+/* In place of the lyrics where the browser cannot draw them (no WebGPU/WebGL2). */
+.blyrics-renderer-unavailable-hint {
+	color: var(--blyrics-error-color);
+	font-family: var(--blyrics-font-family, var(--blyrics-default-font-family));
+	font-size: 1.6rem;
+	line-height: 1.5;
+	margin: 0;
+	max-width: 48ch;
+	opacity: var(--blyrics-error-opacity);
+}
