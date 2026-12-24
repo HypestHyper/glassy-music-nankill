@@ -543,6 +543,12 @@ export const TitleBar = (props: TitleBarProps) => {
               `${(length - index) * 0.025}s`,
             );
           }}
+          onExit={(element, done) => {
+            // A label removed while still appearing never fires transitionend
+            const { transitionDelay } = (element as HTMLElement).style;
+            const seconds = parseFloat(transitionDelay || '0') + 0.15;
+            setTimeout(done, seconds * 1000);
+          }}
         >
           <Show when={!collapsed()}>
             <Index each={menu()?.items}>
