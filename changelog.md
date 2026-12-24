@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file. Dates are d
 - style(in-app-menu): use the same grey hover for the close button as for the other window buttons
 - feat(theme): show the Library and Downloads tabs as page headings that scroll with the page
 - fix(theme): scrolling right on the volume slider raises the volume instead of lowering it
+- fix(theme): larger, bolder song and artist on the tiny player
+- fix(window): keep the window size on Hyprland after minimizing or hiding to the tray, and no longer save the fullscreen size
 
 #### [v4.4.0](https://github.com/NanKillBro/glassy-music-nankill/compare/v4.3.0...v4.4.0)
 
