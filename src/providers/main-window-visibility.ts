@@ -1,4 +1,5 @@
-import { ipcMain, type BrowserWindow } from 'electron';
+import { ipcMain, screen, type BrowserWindow } from 'electron';
+import is from 'electron-is';
 
 import {
   VIDEO_SURFACE_AUXILIARY_STATE,
@@ -191,6 +192,17 @@ export const trackPictureInPictureWindow = (win: BrowserWindow): void => {
   });
 };
 
+// Hyprland reports every window as maximized, so on Linux the size must agree
+export const isReallyMaximized = (win: BrowserWindow): boolean => {
+  if (!win.isMaximized()) return false;
+  if (!is.linux()) return true;
+  const { width, height } = win.getBounds();
+  const { workAreaSize } = screen.getDisplayMatching(win.getBounds());
+  return (
+    width >= workAreaSize.width * 0.8 && height >= workAreaSize.height * 0.8
+  );
+};
+
 export const hideMainWindow = (win: BrowserWindow): void => {
   const gen = ++visibilityGeneration;
   notifyHostHidden(true);
@@ -236,5 +248,13 @@ export const showMainWindow = (win: BrowserWindow): void => {
   }
   win.setSkipTaskbar(false);
   if (win.isMinimized()) win.restore();
+  if (!win.isVisible() && win.isMaximized() && !isReallyMaximized(win)) {
+    // Electron would first draw at the size from launch; cap it until placed
+    const [width, height] = win.getSize();
+    win.setMaximumSize(width, height);
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.setMaximumSize(0, 0);
+    }, 500);
+  }
   win.show();
 };
