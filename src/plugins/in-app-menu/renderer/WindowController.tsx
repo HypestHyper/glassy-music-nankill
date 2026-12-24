@@ -13,10 +13,6 @@ const containerStyle = cacheNoArgs(
 
     & > *:last-of-type {
       border-top-right-radius: 4px;
-
-      &:hover {
-        background: rgba(255, 0, 0, 0.5);
-      }
     }
   `,
 );
