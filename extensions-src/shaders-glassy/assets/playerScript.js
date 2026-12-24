@@ -1,5 +1,6 @@
 (function () {
   let lastVideoKey = null;
+  let lastThumbnail = null;
 
   setInterval(() => {
     const player = document.getElementById("movie_player");
@@ -12,8 +13,11 @@
       if (!video_id) return;
 
       const videoKey = `${video_id}|${title}`;
-      if (videoKey !== lastVideoKey) {
+      // YouTube Music rebuilds the player at its mobile breakpoint, dropping the animated artwork.
+      const thumbnail = document.getElementById("thumbnail");
+      if (videoKey !== lastVideoKey || thumbnail !== lastThumbnail) {
         lastVideoKey = videoKey;
+        lastThumbnail = thumbnail;
         document.dispatchEvent(
           new CustomEvent("bls-send-player-time", {
             detail: {

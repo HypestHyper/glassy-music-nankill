@@ -360,7 +360,11 @@ function createVideoElement(videoUrl: string): HTMLVideoElement {
   return video;
 }
 
+// Artwork of the current song, kept to restore it after YouTube Music rebuilds the player.
+let currentArtworkUrl: string | null = null;
+
 function injectAnimatedArt(videoUrl: string): void {
+  currentArtworkUrl = videoUrl;
   const thumbnail = document.querySelector("#thumbnail") as HTMLElement | null;
   if (!thumbnail) {
     logger.log("Animated art: #thumbnail not found");
@@ -466,6 +470,7 @@ function holdCurrentVideoAsDummy(): void {
 }
 
 function removeAnimatedArt(): void {
+  currentArtworkUrl = null;
   const video = getVideoElement();
   if (!video) return;
 
@@ -534,9 +539,13 @@ function handlePlayerTime(event: Event): void {
     // KHÔNG gọi removeAnimatedArt() ở đây — sẽ lộ thumbnail bên dưới.
     holdCurrentVideoAsDummy();
     lastProcessedVideoId = null;
+    currentArtworkUrl = null;
   }
 
   currentPlayerData = { videoId, song, artist, duration };
+
+  // Crossing the 616px mobile breakpoint replaces the player element, and the video with it.
+  if (currentArtworkUrl && !getVideoElement()) injectAnimatedArt(currentArtworkUrl);
 
   tryFetchArtwork();
 }
