@@ -245,6 +245,16 @@ export type TitleBarProps = {
 };
 export const TitleBar = (props: TitleBarProps) => {
   const [collapsed, setCollapsed] = createSignal(props.initialCollapsed);
+  // The menu labels run into the window controls in narrow windows. This hides
+  // them there without touching `collapsed`, so they return with the space.
+  const narrow = window.matchMedia('(max-width: 480px)');
+  const [squeezed, setSqueezed] = createSignal(narrow.matches);
+  const isMenuHidden = () => collapsed() || squeezed();
+  const toggleMenu = () => {
+    const hide = !isMenuHidden();
+    setSqueezed(false);
+    setCollapsed(hide);
+  };
   const [ignoreTransition, setIgnoreTransition] = createSignal(false);
   const [openTarget, setOpenTarget] = createSignal<HTMLElement | null>(null);
   const [menu, setMenu] = createSignal<Menu | null>(null);
@@ -346,23 +356,12 @@ export const TitleBar = (props: TitleBarProps) => {
       setIgnoreTransition(false);
     });
     props.ipc.on('toggle-in-app-menu', () => {
-      setCollapsed(!collapsed());
+      toggleMenu();
     });
 
-    // The menu labels run into the window controls in narrow windows
-    const narrow = window.matchMedia('(max-width: 615px)');
-    const narrowListener = new AbortController();
-    let collapsedWhenWide = collapsed();
-    if (narrow.matches) setCollapsed(true);
-    narrow.addEventListener(
-      'change',
-      () => {
-        if (narrow.matches) collapsedWhenWide = collapsed();
-        setCollapsed(narrow.matches || collapsedWhenWide);
-      },
-      { signal: narrowListener.signal },
-    );
-    onCleanup(() => narrowListener.abort());
+    const syncSqueezed = () => setSqueezed(narrow.matches);
+    narrow.addEventListener('change', syncSqueezed);
+    onCleanup(() => narrow.removeEventListener('change', syncSqueezed));
 
     props.ipc.on('window-maximize', refetchMaximize);
     props.ipc.on('window-unmaximize', refetchMaximize);
@@ -488,7 +487,7 @@ export const TitleBar = (props: TitleBarProps) => {
         id={'ytmd-title-bar-main-panel'}
       >
         <IconButton
-          onClick={() => setCollapsed(!collapsed())}
+          onClick={toggleMenu}
           style={{
             'border-top-left-radius': '4px',
           }}
@@ -550,7 +549,7 @@ export const TitleBar = (props: TitleBarProps) => {
             setTimeout(done, seconds * 1000);
           }}
         >
-          <Show when={!collapsed()}>
+          <Show when={!isMenuHidden()}>
             <Index each={menu()?.items}>
               {(item, index) => {
                 const [anchor, setAnchor] = createSignal<HTMLElement | null>(
