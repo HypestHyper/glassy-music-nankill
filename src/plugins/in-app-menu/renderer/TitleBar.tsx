@@ -398,6 +398,23 @@ export const TitleBar = (props: TitleBarProps) => {
     navigateFinishListener = syncFullscreenState;
     window.addEventListener('yt-navigate-finish', navigateFinishListener);
 
+    // YouTube Music resets and restores the page position on <html>, but
+    // titlebar.css makes the layout scroll instead of the document.
+    // (Its newer contained layout scrolls #content and handles this itself.)
+    if (
+      ytmusicAppLayout &&
+      !ytmusicAppLayout.hasAttribute('is-contained-content-layout-enabled')
+    ) {
+      const layout = ytmusicAppLayout;
+      Object.defineProperty(document.documentElement, 'scrollTop', {
+        configurable: true,
+        get: () => layout.scrollTop,
+        set: (value: number) => {
+          layout.scrollTop = value;
+        },
+      });
+    }
+
     // rAF-throttled: raw 'scroll' events can fire far more often than
     // once per animation frame, and each tick here previously read
     // scrollTop (forcing a synchronous layout) and wrote a class
@@ -437,6 +454,7 @@ export const TitleBar = (props: TitleBarProps) => {
     }
     fullscreenObserver?.disconnect();
     fullscreenObserver = null;
+    Reflect.deleteProperty(document.documentElement, 'scrollTop');
     if (scrollRafHandle !== null) cancelAnimationFrame(scrollRafHandle);
     if (scrollListener) {
       ytmusicAppLayout?.removeEventListener('scroll', scrollListener);
