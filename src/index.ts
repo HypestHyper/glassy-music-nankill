@@ -527,6 +527,13 @@ async function createMainWindow(initialUrl?: string) {
   const useInlineMenu = await config.plugins.isEnabled('in-app-menu');
   const isTransparentPlayerEnabled =
     await config.plugins.isEnabled('transparent-player');
+  // Only the Glassy theme ships layouts for windows below 1280x720.
+  // Windows and macOS draw their own buttons, so the title bar needs its space there.
+  const hasSmallWindowLayout =
+    config.plugins.isEnabledSync('better-lyrics') &&
+    isGlassyMergeTheme(
+      config.get('plugins.better-lyrics.activeTheme') as string | undefined,
+    );
 
   const defaultTitleBarOverlayOptions: Electron.TitleBarOverlay = {
     color: '#00000000',
@@ -555,7 +562,13 @@ async function createMainWindow(initialUrl?: string) {
     icon,
     width: windowSize.width,
     height: windowSize.height,
-    ...(config.get('options.disableMinSize') ? {} : { minWidth: 1280, minHeight: 720 }),
+    ...(config.get('options.disableMinSize')
+      ? {}
+      : hasSmallWindowLayout
+        ? is.linux()
+          ? { minWidth: 160, minHeight: 64 }
+          : { minWidth: 300, minHeight: 152 }
+        : { minWidth: 1280, minHeight: 720 }),
     backgroundColor: isTransparentPlayerEnabled ? '#00000000' : '#000',
     ...(is.linux() && isTransparentPlayerEnabled ? { transparent: true } : {}),
     show: false,

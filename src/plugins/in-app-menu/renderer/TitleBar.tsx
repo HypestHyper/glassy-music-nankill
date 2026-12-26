@@ -349,6 +349,21 @@ export const TitleBar = (props: TitleBarProps) => {
       setCollapsed(!collapsed());
     });
 
+    // The menu labels run into the window controls in narrow windows
+    const narrow = window.matchMedia('(max-width: 615px)');
+    const narrowListener = new AbortController();
+    let collapsedWhenWide = collapsed();
+    if (narrow.matches) setCollapsed(true);
+    narrow.addEventListener(
+      'change',
+      () => {
+        if (narrow.matches) collapsedWhenWide = collapsed();
+        setCollapsed(narrow.matches || collapsedWhenWide);
+      },
+      { signal: narrowListener.signal },
+    );
+    onCleanup(() => narrowListener.abort());
+
     props.ipc.on('window-maximize', refetchMaximize);
     props.ipc.on('window-unmaximize', refetchMaximize);
 
@@ -463,7 +478,7 @@ export const TitleBar = (props: TitleBarProps) => {
 
   return (
     <>
-      <div class={topDragAreaStyle()} />
+      <div class={topDragAreaStyle()} data-ytmd-drag-area={true} />
       <nav
         class={titleStyle()}
         data-fullscreen={isPlayerFullscreen()}
