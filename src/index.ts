@@ -68,6 +68,7 @@ import {
 } from '@/providers/linux-webgpu';
 import {
   hideMainWindow,
+  isReallyMaximized,
   showMainWindow,
   trackPictureInPictureWindow,
 } from '@/providers/main-window-visibility';
@@ -653,8 +654,13 @@ async function createMainWindow(initialUrl?: string) {
   const urlToLoad = initialUrl ?? getDefaultStartUrl();
   win.on('closed', onClosed);
 
+  // Electron maximizes again after a minimize, which would fill the screen
+  win.on('restore', () => {
+    if (win.isMaximized() && !isReallyMaximized(win)) win.unmaximize();
+  });
+
   win.on('move', () => {
-    if (win.isMaximized()) {
+    if (isReallyMaximized(win) || win.isFullScreen()) {
       return;
     }
 
@@ -665,8 +671,10 @@ async function createMainWindow(initialUrl?: string) {
   let winWasMaximized: boolean;
 
   win.on('resize', () => {
+    if (win.isFullScreen()) return;
+
     const [width, height] = win.getSize();
-    const isMaximized = win.isMaximized();
+    const isMaximized = isReallyMaximized(win);
 
     if (winWasMaximized !== isMaximized) {
       winWasMaximized = isMaximized;
