@@ -237,6 +237,8 @@ const PanelRenderer = (props: PanelRendererProps) => {
   );
 };
 
+const COLLAPSED_KEY = 'ytmd-in-app-menu-collapsed';
+
 export type TitleBarProps = {
   ipc: RendererContext<InAppMenuConfig>['ipc'];
   isMacOS?: boolean;
@@ -244,7 +246,9 @@ export type TitleBarProps = {
   initialCollapsed?: boolean;
 };
 export const TitleBar = (props: TitleBarProps) => {
-  const [collapsed, setCollapsed] = createSignal(props.initialCollapsed);
+  const [collapsed, setCollapsed] = createSignal(
+    props.initialCollapsed || localStorage.getItem(COLLAPSED_KEY) === '1',
+  );
   // The menu labels run into the window controls in narrow windows. This hides
   // them there without touching `collapsed`, so they return with the space.
   const narrow = window.matchMedia('(max-width: 480px)');
@@ -254,6 +258,7 @@ export const TitleBar = (props: TitleBarProps) => {
     const hide = !isMenuHidden();
     setSqueezed(false);
     setCollapsed(hide);
+    localStorage.setItem(COLLAPSED_KEY, hide ? '1' : '0');
   };
   const [ignoreTransition, setIgnoreTransition] = createSignal(false);
   const [openTarget, setOpenTarget] = createSignal<HTMLElement | null>(null);
